@@ -26,36 +26,51 @@ class ImportExternalController extends Controller
     */
     public function previewReg()
     {
-        $data = DB::connection('reg_con')
-            ->table('mahasiswa')
-            ->get();
+        try {
+            $data = DB::connection('reg_con')
+                ->table('mahasiswa')
+                ->limit(100) // Batasi preview agar koneksi cepat selesai & hemat memori
+                ->get();
 
-        return view('universitas.import-data.registrasi.preview', [
-            'data' => $data,
-            'source' => 'Registrasi'
-        ]);
+            return view('universitas.import-data.registrasi.preview', [
+                'data' => $data,
+                'source' => 'Registrasi'
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Gagal previewReg (reg_con): ' . $e->getMessage());
+            return back()->with('error', 'Koneksi ke database Registrasi sedang penuh/sibuk. Silakan coba beberapa saat lagi.');
+        } finally {
+            DB::disconnect('reg_con');
+        }
     }
 
     public function importReg()
     {
-        DB::connection('reg_con')
-            ->table('mahasiswa')
-            ->orderBy('nim')
-            ->chunk(500, function ($rows) {
-                foreach ($rows as $row) {
-                    DB::table('mahasiswa_simak')->updateOrInsert(
-                        ['nim' => $row->nim],
-                        [
-                            'nama' => $row->nama,
-                            'angkatan' => $row->angkatan,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]
-                    );
-                }
-            });
+        try {
+            DB::connection('reg_con')
+                ->table('mahasiswa')
+                ->orderBy('nim')
+                ->chunk(500, function ($rows) {
+                    foreach ($rows as $row) {
+                        DB::table('mahasiswa_simak')->updateOrInsert(
+                            ['nim' => $row->nim],
+                            [
+                                'nama' => $row->nama,
+                                'angkatan' => $row->angkatan,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]
+                        );
+                    }
+                });
 
-        return back()->with('success', 'Import data REG berhasil');
+            return back()->with('success', 'Import data REG berhasil');
+        } catch (\Throwable $e) {
+            Log::error('Gagal importReg (reg_con): ' . $e->getMessage());
+            return back()->with('error', 'Import gagal: Database Registrasi sedang penuh/sibuk (' . $e->getMessage() . ')');
+        } finally {
+            DB::disconnect('reg_con');
+        }
     }
 
     /*
