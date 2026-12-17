@@ -31,9 +31,21 @@ class LainLainController extends Controller
             return redirect()->route('mahasiswa.dashboard')
                 ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 10 Desember 2026.');
         }
-        
-        // Ambil riwayat pendidikan mahasiswa yang sedang login
-        $riwayat = RiwayatPendidikan::where('id_registrasi_mahasiswa',$id_reg_mhs)->first();
+
+        // Ambil riwayat pendidikan mahasiswa beserta relasi prodi
+        $riwayat = RiwayatPendidikan::with('prodi')
+            ->where('id_registrasi_mahasiswa', $id_reg_mhs)
+            ->first();
+
+        // Cek apakah mahasiswa ditemukan dan jenjang pendidikannya S1 atau D3
+        $jenjang = strtoupper($riwayat->prodi->nama_jenjang_pendidikan);
+        // $jenjang='S2';
+        if (!$riwayat || !in_array($jenjang, ['S1', 'D3'])) {
+            return redirect()->route('mahasiswa.dashboard')
+                ->with('error', 'Pemilihan Presiden Mahasiswa hanya diperuntukkan bagi mahasiswa jenjang S1 dan D3.');
+        }
+
+        // dd($jenjang);
 
         // 1. Ambil data kandidat paslon dikelompokkan per no_urut
         $kandidats = DB::table('presma_kandidats')
@@ -42,9 +54,9 @@ class LainLainController extends Controller
                     ->groupBy('no_urut');
 
         $dataPaslon = [];
-        foreach ($kandidats as $noUrut =>$paslon) {
-            $capresma =$paslon->firstWhere('posisi', 'capresma');
-            $cawapresma =$paslon->firstWhere('posisi', 'cawapresma');
+        foreach ($kandidats as $noUrut => $paslon) {
+            $capresma = $paslon->firstWhere('posisi', 'capresma');
+            $cawapresma = $paslon->firstWhere('posisi', 'cawapresma');
 
             $dataDukung = DB::table('presma_data_dukungs')
                 ->where('no_urut', $noUrut)
@@ -63,12 +75,10 @@ class LainLainController extends Controller
         }
 
         // 2. Cek apakah mahasiswa ini sudah memberikan suara di semester AKTIF
-        $alreadyVoted = null;
-        if ($riwayat) {$alreadyVoted = DB::table('presma_votes')
-                ->where('id_registrasi_mahasiswa', $riwayat->id_registrasi_mahasiswa)
-                ->where('id_semester', $semester_aktif)
-                ->first();
-        }
+        $alreadyVoted = DB::table('presma_votes')
+            ->where('id_registrasi_mahasiswa', $riwayat->id_registrasi_mahasiswa)
+            ->where('id_semester', $semester_aktif)
+            ->first();
 
         return view('mahasiswa.lain-lain.pemilihan-presma.index', [
             'kandidat'        => collect($dataPaslon),
