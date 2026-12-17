@@ -196,6 +196,33 @@
                         </a>
                     </li>
 
+                    <li class="treeview {{request()->routeIs('mahasiswa.prestasi-skpi.index') || request()->routeIs('mahasiswa.prestasi-skpi.*') ||
+                                            request()->routeIs('mahasiswa.organisasi.index') || request()->routeIs('mahasiswa.organisasi.*')
+                            ? 'active menu-open' : ''}}">
+                        <a href="#">
+                            <i span class="fa fa-calendar-times-o"><span class="path1"></span><span
+                                    class="path2"></span></i>
+                            <span>Pelaporan</span>
+                            <span class="pull-right-container">
+                                <i class="fa fa-angle-right pull-right"></i>
+                            </span>
+                        </a>
+                        <ul class="treeview-menu">
+                            <li class="{{request()->routeIs('mahasiswa.prestasi-skpi.index') || request()->routeIs('mahasiswa.prestasi-skpi.*')  ? 'active' : ''}}">
+                                <a href="{{route('mahasiswa.prestasi-skpi.index')}}"><i class="icon-Commit"><span
+                                class="path1"></span><span class="path2"></span></i>
+                                Prestasi</a>
+                            </li>
+                            {{--
+                            <li class="{{request()->routeIs('mahasiswa.organisasi.index') || request()->routeIs('mahasiswa.organisasi.*')  ? 'active' : ''}}">
+                                <a href="{{route('mahasiswa.organisasi.index')}}"><i class="icon-Commit"><span
+                                class="path1"></span><span class="path2"></span></i>
+                                Organisasi Mahasiswa</a>
+                            </li>
+                            --}}
+                        </ul>
+                    </li>
+
                     <li class="header">LAIN-LAIN</li>
                     <li class="treeview {{request()->routeIs('mahasiswa.pengajuan-cuti.index') || request()->routeIs('mahasiswa.pengajuan-cuti.*') ||
                                             request()->routeIs('mahasiswa.penundaan-bayar.index') || request()->routeIs('mahasiswa.penundaan-bayar.*')
@@ -226,9 +253,17 @@
                         <a href="{{ route('mahasiswa.lain-lain.presiden-mahasiswa.index') }}">
                             <i class="fa fa-check-square-o"></i>
                             <span>Pemilihan Capresma</span>
-                        </a>
+                        </a>å
                     </li>
                     --}}
+                    @if (now()->isSameDay('2026-12-23'))
+                        <li class="{{ request()->routeIs('mahasiswa.lain-lain.presiden-mahasiswa.*') ? 'active' : '' }}">
+                            <a href="{{ route('mahasiswa.lain-lain.presiden-mahasiswa.index') }}">
+                                <i class="fa fa-check-square-o"></i>
+                                <span>PEMIRA</span>
+                            </a>
+                        </li>
+                    @endif
                     <li class="header">BANTUAN</li>
                     <li class="{{request()->routeIs('mahasiswa.bantuan.ganti-password') ? 'active' : ''}}">
                         <a href="{{route('mahasiswa.bantuan.ganti-password')}}">

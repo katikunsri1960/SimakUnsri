@@ -62,19 +62,23 @@ Monev Status Mahasiswa
                                 @foreach ($data as $item)
                                 <tr>
                                     <td class="text-end align-middle">
-                                        {{$item->prodi->fakultas->id}}
+                                        {{ $item->prodi?->fakultas?->id ?? '-' }}
                                     </td>
                                     <td class="text-start align-middle">
-                                        {{$item->prodi->fakultas->nama_fakultas}}
+                                        {{ $item->prodi?->fakultas?->nama_fakultas ?? 'Prodi Tidak Ditemukan' }}
                                     </td>
                                     <td class="text-center align-middle">
-                                        {{$item->prodi->kode_program_studi}}
+                                        {{ $item->prodi?->kode_program_studi ?? '-' }}
                                     </td>
                                     <td class="text-start align-middle">
-                                        {{$item->prodi->nama_jenjang_pendidikan}} - {{$item->prodi->nama_program_studi}}
+                                        @if($item->prodi)
+                                            {{ $item->prodi->nama_jenjang_pendidikan }} - {{ $item->prodi->nama_program_studi }}
+                                        @else
+                                            <span class="text-danger">Data Prodi Null (ID: {{ $item->id_prodi ?? $item->id }})</span>
+                                        @endif
                                     </td>
                                     <td class="text-center align-middle">
-                                        @if ($item->prodi->nama_jenjang_pendidikan == 'S1' && $item->lewat_10_semester > 0)
+                                        @if ($item->prodi?->nama_jenjang_pendidikan == 'S1' && $item->lewat_10_semester > 0)
                                         <a
                                             href="{{route('univ.monitoring.status-mahasiswa.detail-prodi', ['id' => $item->id, 'status' => 'lewat_10_semester'])}}">
                                             {{$item->lewat_10_semester}}

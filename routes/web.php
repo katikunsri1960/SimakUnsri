@@ -2343,15 +2343,25 @@ Route::group(['middleware' => ['auth', 'auth.session']], function() {
 
             // Route for Prestasi SKPI Mahasiswa
             Route::prefix('prestasi-skpi')->group(function () {
-                Route::get('/', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.index');
-                Route::get('/tambah', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'tambah_prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.tambah');
-                Route::post('/store', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'store_prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.store');
-                Route::get('/{id}/edit', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'edit'])->name('mahasiswa.prestasi-skpi.edit');
-                Route::put('/{id}', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'update'])->name('mahasiswa.prestasi-skpi.update');
-                Route::post('/upload/{id}', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'upload_file'])->name('mahasiswa.prestasi-skpi.upload');
-                Route::delete('/{id}/delete', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'delete_prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.delete');
-                Route::get('/get-dosen', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'get_dosen'])->name('mahasiswa.prestasi-skpi.get-dosen');
-                Route::get('/get-mahasiswa', [App\Http\Controllers\Mahasiswa\PrestasiSKPI\PrestasiMahasiswaController::class, 'get_mahasiswa'])->name('mahasiswa.prestasi-skpi.get-mahasiswa');
+                Route::get('/', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.index');
+                Route::get('/tambah', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'tambah_prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.tambah');
+                Route::post('/store', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'store_prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.store');
+                Route::get('/{id}/edit', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'edit'])->name('mahasiswa.prestasi-skpi.edit');
+                Route::put('/{id}', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'update'])->name('mahasiswa.prestasi-skpi.update');
+                Route::post('/upload/{id}', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'upload_file'])->name('mahasiswa.prestasi-skpi.upload');
+                Route::delete('/{id}/delete', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'delete_prestasi_mahasiswa'])->name('mahasiswa.prestasi-skpi.delete');
+                Route::get('/get-dosen', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'get_dosen'])->name('mahasiswa.prestasi-skpi.get-dosen');
+                Route::get('/get-mahasiswa', [App\Http\Controllers\Mahasiswa\Pelaporan\PrestasiMahasiswaController::class, 'get_mahasiswa'])->name('mahasiswa.prestasi-skpi.get-mahasiswa');
+            });
+
+            Route::prefix('organisasi')->group(function () {
+                Route::get('/', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'index'])->name('mahasiswa.organisasi.index');
+                Route::get('/tambah', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'tambah'])->name('mahasiswa.organisasi.tambah');
+                Route::post('/store', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'store'])->name('mahasiswa.organisasi.store');
+                Route::get('/edit/{id}', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'edit'])->name('mahasiswa.organisasi.edit');
+                Route::put('/update/{id}', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'update'])->name('mahasiswa.organisasi.update');
+                Route::delete('/hapus/{id}', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'destroy'])->name('mahasiswa.organisasi.destroy');
+                Route::post('/sync-pdunsri/{id}', [App\Http\Controllers\Mahasiswa\Pelaporan\OrganisasiMahasiswaController::class, 'syncPdUnsri'])->name('mahasiswa.organisasi.sync-pdunsri');
             });
 
             Route::prefix('bimbingan-tugas-akhir')->group(function(){
@@ -2476,6 +2486,7 @@ Route::group(['middleware' => ['auth', 'auth.session']], function() {
             Route::prefix('/lain-lain')->group(function () {
                 Route::prefix('/pemilihan-presma')->group(function () {
                     Route::get('/', [App\Http\Controllers\Mahasiswa\LainLainController::class, 'index'])->name('mahasiswa.lain-lain.presiden-mahasiswa.index');
+                    Route::get('/tata-tertib', [App\Http\Controllers\Mahasiswa\LainLainController::class, 'tataTertib'])->name('mahasiswa.lain-lain.presiden-mahasiswa.tata-tertib');
                     Route::post('/vote', [App\Http\Controllers\Mahasiswa\LainLainController::class, 'vote'])->name('mahasiswa.lain-lain.presiden-mahasiswa.vote');
                 });
             });

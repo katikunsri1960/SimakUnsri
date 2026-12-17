@@ -10,6 +10,15 @@ use App\Models\Mahasiswa\RiwayatPendidikan;
 
 class LainLainController extends Controller
 {
+    public function tataTertib()
+    {
+        if (!now()->isSameDay('2026-12-17')) {
+            return redirect()->route('mahasiswa.dashboard')
+                ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 17 Desember 2026.');
+        }
+
+        return view('mahasiswa.lain-lain.pemilihan-presma.tata-tertib');
+    }
     /**
      * Tampilkan halaman portal e-voting pemilihan Presiden Mahasiswa.
      */
@@ -18,6 +27,11 @@ class LainLainController extends Controller
         $id_reg_mhs = auth()->user()->fk_id;
         $semester_aktif = SemesterAktif::first()->id_semester;
 
+        if (!now()->isSameDay('2026-12-17')) {
+            return redirect()->route('mahasiswa.dashboard')
+                ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 10 Desember 2026.');
+        }
+        
         // Ambil riwayat pendidikan mahasiswa yang sedang login
         $riwayat = RiwayatPendidikan::where('id_registrasi_mahasiswa',$id_reg_mhs)->first();
 
@@ -68,6 +82,11 @@ class LainLainController extends Controller
      */
     public function vote(Request $request)
     {
+        if (!now()->isSameDay('2026-12-17')) {
+            return redirect()->route('mahasiswa.dashboard')
+                ->with('error', 'Waktu pemilihan Presiden Mahasiswa sudah ditutup atau belum dibuka.');
+        }
+        
         $request->validate([
             'no_urut' => 'required|numeric|exists:presma_kandidats,no_urut',
         ]);
