@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Mahasiswa\PrestasiSKPI;
+namespace App\Http\Controllers\Mahasiswa\Pelaporan;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;

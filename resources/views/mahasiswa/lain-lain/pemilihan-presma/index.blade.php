@@ -215,6 +215,12 @@ Pemilihan Presiden Mahasiswa
                                         <i class="fa fa-download me-1"></i> Unduh Berkas / Lampiran
                                     </a>
                                 </div>
+                            @else
+                                <div class="text-start mb-2">
+                                    <button type="button" class="btn btn-xs btn-outline btn-secondary w-p100" disabled>
+                                        <i class="fa fa-info-circle me-1"></i> Tidak Ada Berkas / Lampiran
+                                    </button>
+                                </div>
                             @endif
                         </div>
                     </div>
