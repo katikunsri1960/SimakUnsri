@@ -258,7 +258,7 @@
                     --}}
                     @if (now()->isSameDay('2026-12-23'))
                         <li class="{{ request()->routeIs('mahasiswa.lain-lain.presiden-mahasiswa.*') ? 'active' : '' }}">
-                            <a href="{{ route('mahasiswa.lain-lain.presiden-mahasiswa.index') }}">
+                            <a href="{{ route('mahasiswa.lain-lain.presiden-mahasiswa.tata-tertib') }}">
                                 <i class="fa fa-check-square-o"></i>
                                 <span>PEMIRA</span>
                             </a>

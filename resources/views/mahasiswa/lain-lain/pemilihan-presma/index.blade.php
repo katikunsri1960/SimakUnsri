@@ -131,7 +131,7 @@ Pemilihan Presiden Mahasiswa
                             {{-- Foto Paslon --}}
                             <div class="mb-3 text-center">
                                 @if($d->foto)
-                                    <img src="{{ asset('storage/' . $d->foto) }}" alt="Foto Paslon No. {{ $d->no_urut }}" class="img-fluid rounded border border-primary shadow-sm" style="max-height: 250px; object-fit: cover; width: 100%;">
+                                    <img src="{{ asset('storage/' . $d->foto) }}" alt="Foto Paslon No. {{ $d->no_urut }}" class="img-fluid rounded border border-primary shadow-sm" style="max-height: 450px; object-fit: cover; width: 100%;">
                                 @else
                                     <div class="bg-light p-4 rounded border text-muted">
                                         <i class="fa fa-user-circle-o fa-5x mb-2"></i>
