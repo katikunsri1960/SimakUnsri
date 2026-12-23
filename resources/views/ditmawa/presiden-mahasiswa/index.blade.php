@@ -17,7 +17,7 @@ Kandidat Capresma
                             <img src="{{ asset('images/images/svg-icon/color-svg/custom-14.svg') }}" alt="">
                         </div>
                         <div class="col-12 col-lg-9">
-                            <h2>Daftar Kandidat Capresma & Cawapresma</h2>
+                            <h2>Daftar Kandidat Ketua BEM & Wakil Ketua BEM</h2>
                         </div>
                     </div>
                 </div>
@@ -28,7 +28,7 @@ Kandidat Capresma
     {{-- Action Bar --}}
     <div class="row mb-3">
         <div class="col-12 d-flex justify-content-between align-items-center">
-            <h4 class="box-title mb-0">Pasangan Calon Presiden Mahasiswa</h4>
+            <h4 class="box-title mb-0">Pasangan Calon Ketua BEM Dan Wakil Ketua BEM Mahasiswa</h4>
             <a href="{{ route('ditmawa.presiden-mahasiswa.kandidat.create') }}" class="btn btn-primary waves-effect waves-light">
                 <i class="fa fa-plus me-1"></i> Tambah Kandidat
             </a>
@@ -60,17 +60,17 @@ Kandidat Capresma
                                 @endif
                             </div>
 
-                            {{-- Profil Capresma & Cawapresma --}}
+                            {{-- Profil Ketua BEM & Wakil Ketua BEM --}}
                             <div class="row text-start my-3">
                                 <div class="col-6 border-end">
-                                    <span class="badge badge-primary-light mb-1">CAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($d->capresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($d->capresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
                                     <small class="text-muted">NIM: {{ optional($d->capresma)->nim ?? '-' }}</small>
                                 </div>
                                 <div class="col-6">
-                                    <span class="badge badge-primary-light mb-1">CAWAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">WAKIL KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($d->cawapresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($d->cawapresma)->nama_mahasiswa ?? '-' }}
                                     </h5>

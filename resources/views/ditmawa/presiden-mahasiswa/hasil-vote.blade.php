@@ -29,7 +29,7 @@ Hasil Perolehan Suara Pemilihan Presma
                             <img src="{{ asset('images/images/svg-icon/color-svg/custom-14.svg') }}" alt="Realtime Vote" style="max-height: 110px;">
                         </div>
                         <div class="col-12 col-lg-9 p-4">
-                            <h2>Hasil Quick Count Pemilihan Presiden & Wakil Presiden Mahasiswa</h2>
+                            <h2>Hasil Quick Count Pemilihan Ketua BEM & Wakil Ketua BEM Mahasiswa</h2>
                             <p class="text-muted mb-0">Rekapitulasi perolehan suara real-time untuk Semester Aktif: <strong>{{ $idSemesterAktif }}</strong></p>
                         </div>
                     </div>
