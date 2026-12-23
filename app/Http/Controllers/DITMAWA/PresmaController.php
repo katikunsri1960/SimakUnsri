@@ -414,25 +414,23 @@ class PresmaController extends Controller
         }
 
         // 4. Statistik Partisipasi Mahasiswa
-        $mahasiswaAktif = RiwayatPendidikan::with('prodi.fakultas')
-            ->whereNull('id_jenis_keluar')
-            ->whereHas('prodi', function ($query) {
-                $query->whereIn('nama_jenjang_pendidikan', ['S1', 'D3']);
-            })
-            ->get();
+        // 1. Hitung hak suara (DPT) S1 & D3 per fakultas langsung di MySQL
+        $totalHakSuaraPerFakultas = DB::table('riwayat_pendidikans as rp')
+            ->join('program_studis as ps', 'rp.id_prodi', '=', 'ps.id_prodi')
+            ->leftJoin('fakultas as f', 'ps.fakultas_id', '=', 'f.id')
+            ->whereNull('rp.id_jenis_keluar')
+            ->whereIn('ps.nama_jenjang_pendidikan', ['S1', 'D3'])
+            ->select(
+                DB::raw("COALESCE(f.nama_fakultas, 'Fakultas Lainnya') as nama_fakultas"),
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy('nama_fakultas')
+            ->pluck('total', 'nama_fakultas');
 
-        $totalMahasiswa        = $mahasiswaAktif->count();
+        // 2. Total DPT cukup menjumlahkan hasil dari ±10 fakultas di atas
+        $totalMahasiswa        = $totalHakSuaraPerFakultas->sum();
         $belumMemilih          = max(0, $totalMahasiswa - $totalVotes);
         $persentasePartisipasi = $totalMahasiswa > 0 ? round(($totalVotes / $totalMahasiswa) * 100, 2) : 0;
-
-        // Hitung Total Hak Suara (Mahasiswa Aktif S1 & D3) Per Fakultas
-        $totalHakSuaraPerFakultas = $mahasiswaAktif
-            ->groupBy(function ($mhs) {
-                return optional(optional($mhs->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
-            })
-            ->map(function ($items) {
-                return $items->count();
-            });
 
         return view('ditmawa.presiden-mahasiswa.hasil-vote', [
             'kandidat'                 => $kandidat,
@@ -488,18 +486,23 @@ class PresmaController extends Controller
             })
             ->get();
 
-        $totalHakSuaraPerFakultas = $mahasiswaAktif
-            ->groupBy(function ($mhs) {
-                return optional(optional($mhs->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
-            })
-            ->map(function ($items) {
-                return $items->count();
-            });
+        // 1. Hitung hak suara (DPT) S1 & D3 per fakultas langsung di MySQL
+        $totalHakSuaraPerFakultas = DB::table('riwayat_pendidikans as rp')
+            ->join('program_studis as ps', 'rp.id_prodi', '=', 'ps.id_prodi')
+            ->leftJoin('fakultas as f', 'ps.fakultas_id', '=', 'f.id')
+            ->whereNull('rp.id_jenis_keluar')
+            ->whereIn('ps.nama_jenjang_pendidikan', ['S1', 'D3'])
+            ->select(
+                DB::raw("COALESCE(f.nama_fakultas, 'Fakultas Lainnya') as nama_fakultas"),
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy('nama_fakultas')
+            ->pluck('total', 'nama_fakultas');
 
-        $totalMahasiswa        = $mahasiswaAktif->count();
+        // 2. Total DPT cukup menjumlahkan hasil dari ±10 fakultas di atas
+        $totalMahasiswa        = $totalHakSuaraPerFakultas->sum();
         $belumMemilih          = max(0, $totalMahasiswa - $totalVotes);
         $persentasePartisipasi = $totalMahasiswa > 0 ? round(($totalVotes / $totalMahasiswa) * 100, 2) : 0;
-
         $fileName = 'Rekapitulasi_Suara_Presma_' . $semester_aktif . '_' . now()->format('Ymd_His') . '.csv';
 
         $headers = [
