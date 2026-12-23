@@ -29,7 +29,7 @@ Hasil Perolehan Suara Pemilihan Presma
                             <img src="{{ asset('images/images/svg-icon/color-svg/custom-14.svg') }}" alt="Realtime Vote" style="max-height: 110px;">
                         </div>
                         <div class="col-12 col-lg-9 p-4">
-                            <h2>Hasil Quick Count Pemilihan Presiden & Wakil Presiden Mahasiswa</h2>
+                            <h2>Hasil Quick Count Pemilihan Ketua BEM & Wakil Ketua BEM Mahasiswa</h2>
                             <p class="text-muted mb-0">Rekapitulasi perolehan suara real-time untuk Semester Aktif: <strong>{{ $idSemesterAktif }}</strong></p>
                         </div>
                     </div>
@@ -127,14 +127,14 @@ Hasil Perolehan Suara Pemilihan Presma
                             {{-- Nama Paslon --}}
                             <div class="row text-start my-3">
                                 <div class="col-6 border-end">
-                                    <span class="badge badge-primary-light mb-1">CAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">CALON KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($h->capresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($h->capresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
                                     <small class="text-muted">NIM: {{ optional($h->capresma)->nim ?? '-' }}</small>
                                 </div>
                                 <div class="col-6">
-                                    <span class="badge badge-primary-light mb-1">CAWAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">CALON WAKIL KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($h->cawapresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($h->cawapresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
@@ -172,8 +172,13 @@ Hasil Perolehan Suara Pemilihan Presma
     <div class="row mt-3">
         <div class="col-12">
             <div class="box box-outline-info">
-                <div class="box-header with-border d-flex justify-content-between align-items-center">
-                    <h4 class="box-title fw-bold text-info"><i class="fa fa-university me-2"></i> Rekapitulasi Perolehan Suara Per Fakultas</h4>
+                <div class="box-header with-border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h4 class="box-title fw-bold text-info mb-0">
+                        <i class="fa fa-university me-2"></i> Rekapitulasi Perolehan Suara Per Fakultas
+                    </h4>
+                    <a href="{{ route('ditmawa.presiden-mahasiswa.hasil.export') }}" class="btn btn-success btn-sm">
+                        <i class="fa fa-download me-1"></i> Download Rekapitulasi (CSV/Excel)
+                    </a>
                 </div>
                 <div class="box-body p-0">
                     <div class="table-responsive">

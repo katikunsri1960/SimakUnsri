@@ -947,6 +947,7 @@ Route::group(['middleware' => ['auth', 'auth.session']], function() {
                 });
                 Route::prefix('/hasil-vote')->group(function () {
                     Route::get('/', [App\Http\Controllers\DITMAWA\PresmaController::class, 'hasilVote'])->name('ditmawa.presiden-mahasiswa.hasil.index');
+                    Route::get('/export', [App\Http\Controllers\DITMAWA\PresmaController::class, 'exportHasilVote'])->name('ditmawa.presiden-mahasiswa.hasil.export');
                 });
 
             });

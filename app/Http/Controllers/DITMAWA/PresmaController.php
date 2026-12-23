@@ -414,16 +414,19 @@ class PresmaController extends Controller
         }
 
         // 4. Statistik Partisipasi Mahasiswa
-        $totalMahasiswa        = RiwayatPendidikan::where('id_jenis_keluar', NULL)
-                                ->count();
+        $mahasiswaAktif = RiwayatPendidikan::with('prodi.fakultas')
+            ->whereNull('id_jenis_keluar')
+            ->whereHas('prodi', function ($query) {
+                $query->whereIn('nama_jenjang_pendidikan', ['S1', 'D3']);
+            })
+            ->get();
 
+        $totalMahasiswa        = $mahasiswaAktif->count();
         $belumMemilih          = max(0, $totalMahasiswa - $totalVotes);
         $persentasePartisipasi = $totalMahasiswa > 0 ? round(($totalVotes / $totalMahasiswa) * 100, 2) : 0;
 
-        // Hitung Total Hak Suara (Mahasiswa Aktif) Per Fakultas
-        $totalHakSuaraPerFakultas = RiwayatPendidikan::with('prodi.fakultas')
-            ->whereNull('id_jenis_keluar')
-            ->get()
+        // Hitung Total Hak Suara (Mahasiswa Aktif S1 & D3) Per Fakultas
+        $totalHakSuaraPerFakultas = $mahasiswaAktif
             ->groupBy(function ($mhs) {
                 return optional(optional($mhs->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
             })
@@ -442,5 +445,145 @@ class PresmaController extends Controller
             'persentasePartisipasi'    => $persentasePartisipasi,
             'idSemesterAktif'          => $semester_aktif,
         ]);
+    }
+
+    public function exportHasilVote()
+    {
+        $semester_aktif = SemesterAktif::first()->id_semester;
+
+        $votes = PresmaVote::with(['riwayatPendidikan.prodi.fakultas'])
+            ->where('id_semester', $semester_aktif)
+            ->get();
+
+        $totalVotes = $votes->count();
+
+        $kandidatsRaw = PresmaKandidat::with('dataDukung')->get()->groupBy('no_urut');
+        $votesByNoUrut = $votes->groupBy('no_urut');
+
+        $kandidat = collect();
+        foreach ($kandidatsRaw as $noUrut => $paslon) {
+            $capresma    = $paslon->firstWhere('posisi', 'capresma');
+            $cawapresma  = $paslon->firstWhere('posisi', 'cawapresma');
+            $jumlahSuara = isset($votesByNoUrut[$noUrut]) ? $votesByNoUrut[$noUrut]->count() : 0;
+            $persentase  = $totalVotes > 0 ? round(($jumlahSuara / $totalVotes) * 100, 2) : 0;
+
+            $kandidat->push((object) [
+                'no_urut'      => $noUrut,
+                'capresma'     => $capresma,
+                'cawapresma'   => $cawapresma,
+                'jumlah_suara' => $jumlahSuara,
+                'persentase'   => $persentase,
+            ]);
+        }
+        $kandidat = $kandidat->sortBy('no_urut');
+
+        $votesByFakultas = $votes->groupBy(function ($vote) {
+            return optional(optional(optional($vote->riwayatPendidikan)->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
+        });
+
+        $mahasiswaAktif = RiwayatPendidikan::with('prodi.fakultas')
+            ->whereNull('id_jenis_keluar')
+            ->whereHas('prodi', function ($query) {
+                $query->whereIn('nama_jenjang_pendidikan', ['S1', 'D3']);
+            })
+            ->get();
+
+        $totalHakSuaraPerFakultas = $mahasiswaAktif
+            ->groupBy(function ($mhs) {
+                return optional(optional($mhs->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
+            })
+            ->map(function ($items) {
+                return $items->count();
+            });
+
+        $totalMahasiswa        = $mahasiswaAktif->count();
+        $belumMemilih          = max(0, $totalMahasiswa - $totalVotes);
+        $persentasePartisipasi = $totalMahasiswa > 0 ? round(($totalVotes / $totalMahasiswa) * 100, 2) : 0;
+
+        $fileName = 'Rekapitulasi_Suara_Presma_' . $semester_aktif . '_' . now()->format('Ymd_His') . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"$fileName\"",
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
+        ];
+
+        $callback = function () use (
+            $semester_aktif,
+            $totalMahasiswa,
+            $totalVotes,
+            $belumMemilih,
+            $persentasePartisipasi,
+            $kandidat,
+            $votesByFakultas,
+            $totalHakSuaraPerFakultas
+        ) {
+            $file = fopen('php://output', 'w');
+
+            // BOM UTF-8 agar karakter & kolom terbaca rapi di Microsoft Excel
+            fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            // 1. Ringkasan Umum
+            fputcsv($file, ['REKAPITULASI HASIL PEMILIHAN KETUA & WAKIL KETUA BEM']);
+            fputcsv($file, ['Semester Aktif', $semester_aktif]);
+            fputcsv($file, ['Waktu Export', now()->format('d-m-Y H:i:s')]);
+            fputcsv($file, []);
+
+            fputcsv($file, ['RINGKASAN STATISTIK']);
+            fputcsv($file, ['Jumlah Hak Suara (DPT)', $totalMahasiswa]);
+            fputcsv($file, ['Total Suara Masuk', $totalVotes]);
+            fputcsv($file, ['Belum Menggunakan Hak Suara', $belumMemilih]);
+            fputcsv($file, ['Tingkat Partisipasi (%)', $persentasePartisipasi . '%']);
+            fputcsv($file, []);
+
+            // 2. Perolehan Suara Per Paslon
+            fputcsv($file, ['PEROLEHAN SUARA PER PASLON']);
+            fputcsv($file, ['No. Urut', 'Capresma', 'NIM Capresma', 'Cawapresma', 'NIM Cawapresma', 'Jumlah Suara', 'Persentase (%)']);
+            foreach ($kandidat as $p) {
+                fputcsv($file, [
+                    $p->no_urut,
+                    optional($p->capresma)->nama_mahasiswa ?? '-',
+                    optional($p->capresma)->nim ?? '-',
+                    optional($p->cawapresma)->nama_mahasiswa ?? '-',
+                    optional($p->cawapresma)->nim ?? '-',
+                    $p->jumlah_suara,
+                    $p->persentase . '%',
+                ]);
+            }
+            fputcsv($file, []);
+
+            // 3. Rekapitulasi Per Fakultas
+            fputcsv($file, ['REKAPITULASI PEROLEHAN SUARA PER FAKULTAS']);
+            $headerFakultas = ['No', 'Nama Fakultas', 'Jumlah Hak Suara (DPT)'];
+            foreach ($kandidat as $p) {
+                $headerFakultas[] = 'Paslon No. ' . $p->no_urut;
+            }
+            $headerFakultas[] = 'Total Suara Masuk';
+            $headerFakultas[] = 'Partisipasi (%)';
+            fputcsv($file, $headerFakultas);
+
+            $no = 1;
+            foreach ($votesByFakultas as $namaFakultas => $fakultasVotes) {
+                $hakSuara = $totalHakSuaraPerFakultas[$namaFakultas] ?? 0;
+                $totalFakultas = $fakultasVotes->count();
+                $persenPartisipasiFak = $hakSuara > 0 ? round(($totalFakultas / $hakSuara) * 100, 1) : 0;
+
+                $row = [$no++, $namaFakultas, $hakSuara];
+                foreach ($kandidat as $p) {
+                    $jumlah = $fakultasVotes->where('no_urut', $p->no_urut)->count();
+                    $row[] = $jumlah;
+                }
+                $row[] = $totalFakultas;
+                $row[] = $persenPartisipasiFak . '%';
+
+                fputcsv($file, $row);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }
