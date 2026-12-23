@@ -127,14 +127,14 @@ Hasil Perolehan Suara Pemilihan Presma
                             {{-- Nama Paslon --}}
                             <div class="row text-start my-3">
                                 <div class="col-6 border-end">
-                                    <span class="badge badge-primary-light mb-1">CAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">CALON KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($h->capresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($h->capresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
                                     <small class="text-muted">NIM: {{ optional($h->capresma)->nim ?? '-' }}</small>
                                 </div>
                                 <div class="col-6">
-                                    <span class="badge badge-primary-light mb-1">CAWAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">CALON WAKIL KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($h->cawapresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($h->cawapresma)->nama_mahasiswa ?? '-' }}
                                     </h5>

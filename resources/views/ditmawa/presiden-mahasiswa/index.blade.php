@@ -63,14 +63,14 @@ Kandidat Capresma
                             {{-- Profil Ketua BEM & Wakil Ketua BEM --}}
                             <div class="row text-start my-3">
                                 <div class="col-6 border-end">
-                                    <span class="badge badge-primary-light mb-1">KETUA BEM</span>
+                                    <span class="badge badge-primary-light mb-1">CALON KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($d->capresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($d->capresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
                                     <small class="text-muted">NIM: {{ optional($d->capresma)->nim ?? '-' }}</small>
                                 </div>
                                 <div class="col-6">
-                                    <span class="badge badge-primary-light mb-1">WAKIL KETUA BEM</span>
+                                    <span class="badge badge-primary-light mb-1">CALON WAKIL KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($d->cawapresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($d->cawapresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
