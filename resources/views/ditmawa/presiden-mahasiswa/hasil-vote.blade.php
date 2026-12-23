@@ -172,8 +172,13 @@ Hasil Perolehan Suara Pemilihan Presma
     <div class="row mt-3">
         <div class="col-12">
             <div class="box box-outline-info">
-                <div class="box-header with-border d-flex justify-content-between align-items-center">
-                    <h4 class="box-title fw-bold text-info"><i class="fa fa-university me-2"></i> Rekapitulasi Perolehan Suara Per Fakultas</h4>
+                <div class="box-header with-border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h4 class="box-title fw-bold text-info mb-0">
+                        <i class="fa fa-university me-2"></i> Rekapitulasi Perolehan Suara Per Fakultas
+                    </h4>
+                    <a href="{{ route('ditmawa.presiden-mahasiswa.hasil.export') }}" class="btn btn-success btn-sm">
+                        <i class="fa fa-download me-1"></i> Download Rekapitulasi (CSV/Excel)
+                    </a>
                 </div>
                 <div class="box-body p-0">
                     <div class="table-responsive">

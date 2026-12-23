@@ -12,10 +12,10 @@ class LainLainController extends Controller
 {
     public function tataTertib()
     {
-        if (!now()->isSameDay('2026-12-23')) {
-            return redirect()->route('mahasiswa.dashboard')
-                ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 17 Desember 2026.');
-        }
+        // if (!now()->isSameDay('2026-12-23')) {
+        //     return redirect()->route('mahasiswa.dashboard')
+        //         ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 17 Desember 2026.');
+        // }
 
         return view('mahasiswa.lain-lain.pemilihan-presma.tata-tertib');
     }
@@ -29,7 +29,7 @@ class LainLainController extends Controller
 
         if (!now()->isSameDay('2026-12-23')) {
             return redirect()->route('mahasiswa.dashboard')
-                ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 10 Desember 2026.');
+                ->with('error', 'Pemilihan Presiden Mahasiswa hanya dapat diakses pada tanggal 23 Desember 2026.');
         }
 
         // Ambil riwayat pendidikan mahasiswa beserta relasi prodi
