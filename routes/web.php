@@ -38,6 +38,7 @@ Route::group(['middleware' => ['auth', 'auth.session']], function() {
     // ROUTE DIREKTORAT PPTI START
     Route::group(['middleware' => ['role:dppti']], function(){
         Route::prefix('dppti')->group(function(){
+            Route::redirect('/', '/dppti/dashboard');
             Route::get('/dashboard', [App\Http\Controllers\DPPTI\DashboardController::class, 'index'])->name('dppti');
             Route::get('/check-sync', [App\Http\Controllers\DPPTI\DashboardController::class, 'check_sync'])->name('dppti.check-sync');
             
@@ -324,6 +325,7 @@ Route::group(['middleware' => ['auth', 'auth.session']], function() {
     // ROUTE DIREKTORAT AKADEMIK START
     Route::group(['middleware' => ['role:dak']], function(){
         Route::prefix('dak')->group(function(){
+            Route::redirect('/', '/dak/dashboard');
             Route::get('/dashboard', [App\Http\Controllers\DAK\DashboardController::class, 'index'])->name('dak');
             Route::get('/check-sync', [App\Http\Controllers\DAK\DashboardController::class, 'check_sync'])->name('bak.check-sync');
             
@@ -611,6 +613,7 @@ Route::group(['middleware' => ['auth', 'auth.session']], function() {
     // ROUTE DIREKTORAT KEMAHASISWAAN START
     Route::group(['middleware' => ['role:ditmawa']], function(){
         Route::prefix('ditmawa')->group(function(){
+            Route::redirect('/', '/ditmawa/dashboard');
             Route::get('/dashboard', [App\Http\Controllers\DITMAWA\DashboardController::class, 'index'])->name('ditmawa');
             Route::get('/check-sync', [App\Http\Controllers\DITMAWA\DashboardController::class, 'check_sync'])->name('ditmawa.check-sync');
             Route::get('/get-mahasiswa', [App\Http\Controllers\DITMAWA\DashboardController::class, 'get_mahasiswa'])->name('ditmawa.get-mahasiswa');
