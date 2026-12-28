@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\SemesterAktif;
 use App\Models\Mahasiswa\RiwayatPendidikan;
+use Carbon\Carbon;
 
 class LainLainController extends Controller
 {
@@ -92,9 +93,23 @@ class LainLainController extends Controller
      */
     public function vote(Request $request)
     {
-        if (!now()->isSameDay('2026-12-23')) {
+        // if (!now()->isSameDay('2026-12-23')) {
+        //     return redirect()->route('mahasiswa.dashboard')
+        //         ->with('error', 'Waktu pemilihan Presiden Mahasiswa sudah ditutup atau belum dibuka.');
+        // }
+
+        $sekarang = now('Asia/Jakarta');
+        $mulai = Carbon::createFromFormat('Y-m-d H:i:s', '2026-12-23 00:00:00', 'Asia/Jakarta');
+        $selesai = Carbon::createFromFormat('Y-m-d H:i:s', '2026-12-23 16:00:00', 'Asia/Jakarta');
+
+        if ($sekarang->lt($mulai)) {
             return redirect()->route('mahasiswa.dashboard')
-                ->with('error', 'Waktu pemilihan Presiden Mahasiswa sudah ditutup atau belum dibuka.');
+                ->with('error', 'Waktu pemilihan Ketua dan Wakil Ketua BEM Universitas Sriwijaya 2027 belum dibuka.');
+        }
+
+        if ($sekarang->gt($selesai)) {
+            return redirect()->route('mahasiswa.dashboard')
+                ->with('error', 'Waktu pemilihan Ketua dan Wakil Ketua BEM Universitas Sriwijaya 2027 sudah ditutup.');
         }
         
         $request->validate([

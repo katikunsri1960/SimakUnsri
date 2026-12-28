@@ -1,7 +1,7 @@
 @extends('layouts.mahasiswa')
 
 @section('title')
-Pemilihan Presiden Mahasiswa
+Pemilihan Calon Ketua dan Wakil Ketua BEM Mahasiswa
 @endsection
 
 @push('css')
@@ -80,8 +80,9 @@ Pemilihan Presiden Mahasiswa
                             <img src="{{ asset('images/images/svg-icon/color-svg/custom-14.svg') }}" alt="E-Voting" style="max-height: 120px;">
                         </div>
                         <div class="col-12 col-lg-9 p-4">
-                            <h2>Pemilihan Presiden & Wakil Presiden Mahasiswa</h2>
-                            <p class="text-muted mb-0">Gunakan hak suara Anda secara bijak, jujur, dan adil untuk masa depan Ormawa yang lebih baik (Semester: {{ $idSemesterAktif }}).</p>
+                            <h2>Pemilihan Calon Ketua & Calon Wakil Ketua BEM</h2>
+                            <h2>Universitas Sriwijaya 2027</h2>
+                            <p class="text-muted mb-0">Gunakan hak suara Anda secara bijak, jujur, dan adil untuk masa depan Ormawa yang lebih baik.</p>
                         </div>
                     </div>
                 </div>
@@ -140,17 +141,17 @@ Pemilihan Presiden Mahasiswa
                                 @endif
                             </div>
 
-                            {{-- Nama Capresma & Cawapresma --}}
+                            {{-- Nama Calon Ketua BEM & Calon Wakil Ketua BEM --}}
                             <div class="row text-start my-3">
                                 <div class="col-6 border-end">
-                                    <span class="badge badge-primary-light mb-1">CAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">CALON KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($d->capresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($d->capresma)->nama_mahasiswa ?? '-' }}
                                     </h5>
                                     <small class="text-muted">NIM: {{ optional($d->capresma)->nim ?? '-' }}</small>
                                 </div>
                                 <div class="col-6">
-                                    <span class="badge badge-primary-light mb-1">CAWAPRESMA</span>
+                                    <span class="badge badge-primary-light mb-1">CALON WAKIL KETUA BEM</span>
                                     <h5 class="fw-bold mb-0 text-truncate" title="{{ optional($d->cawapresma)->nama_mahasiswa ?? '-' }}">
                                         {{ optional($d->cawapresma)->nama_mahasiswa ?? '-' }}
                                     </h5>

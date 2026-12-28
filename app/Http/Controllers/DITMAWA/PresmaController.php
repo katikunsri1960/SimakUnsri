@@ -356,27 +356,26 @@ class PresmaController extends Controller
     {
         $semester_aktif = SemesterAktif::first()->id_semester;
 
-        // 1. Eager Loading presma_votes -> riwayatPendidikan -> prodi -> fakultas
-        $votes = PresmaVote::with(['riwayatPendidikan.prodi.fakultas'])
-            ->where('id_semester', $semester_aktif)
-            ->get();
+        // 1. Hitung total suara masuk & suara per paslon langsung di SQL
+        $totalVotes = PresmaVote::where('id_semester', $semester_aktif)->count();
 
-        $totalVotes = $votes->count();
+        $votesByNoUrut = PresmaVote::where('id_semester', $semester_aktif)
+            ->select('no_urut', DB::raw('COUNT(*) as total'))
+            ->groupBy('no_urut')
+            ->pluck('total', 'no_urut');
 
         // 2. Ambil Kandidat beserta Eager Load Data Dukung (visi, misi, foto, dll)
         $kandidatsRaw = PresmaKandidat::with('dataDukung')->get()->groupBy('no_urut');
-        $votesByNoUrut = $votes->groupBy('no_urut');
 
         $dataPaslon = [];
         foreach ($kandidatsRaw as $noUrut => $paslon) {
             $capresma   = $paslon->firstWhere('posisi', 'capresma');
             $cawapresma = $paslon->firstWhere('posisi', 'cawapresma');
 
-            // Ambil data dukung dari relasi eager load
             $firstKandidat = $paslon->first();
             $dataDukungMap = $firstKandidat ? $firstKandidat->dataDukung->pluck('deskripsi', 'kategori') : collect();
 
-            $jumlahSuara = isset($votesByNoUrut[$noUrut]) ? $votesByNoUrut[$noUrut]->count() : 0;
+            $jumlahSuara = (int) ($votesByNoUrut[$noUrut] ?? 0);
             $persentase  = $totalVotes > 0 ? round(($jumlahSuara / $totalVotes) * 100, 2) : 0;
 
             $dataPaslon[] = (object) [
@@ -392,42 +391,44 @@ class PresmaController extends Controller
         }
         $kandidat = collect($dataPaslon)->sortBy('no_urut');
 
-        // 3. Rekap Per Fakultas via Eager Loaded Collection (In-Memory Processing)
-        $votesByFakultas = $votes->groupBy(function ($vote) {
-            return optional(optional(optional($vote->riwayatPendidikan)->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
-        });
+        // 3. Rekap Per Fakultas diurutkan berdasarkan fakultas_id (ASC) langsung dari SQL
+        $votesFakultasRaw = DB::table('presma_votes as pv')
+            ->join('riwayat_pendidikans as rp', 'pv.id_registrasi_mahasiswa', '=', 'rp.id_registrasi_mahasiswa')
+            ->join('program_studis as ps', 'rp.id_prodi', '=', 'ps.id_prodi')
+            ->leftJoin('fakultas as f', 'ps.fakultas_id', '=', 'f.id')
+            ->where('pv.id_semester', $semester_aktif)
+            ->select(
+                'ps.fakultas_id',
+                DB::raw("COALESCE(f.nama_fakultas, 'Fakultas Lainnya') as nama_fakultas"),
+                'pv.no_urut',
+                DB::raw('COUNT(*) as total_suara_paslon')
+            )
+            ->groupBy('ps.fakultas_id', 'nama_fakultas', 'pv.no_urut')
+            ->orderBy('ps.fakultas_id', 'asc')
+            ->orderBy('pv.no_urut', 'asc')
+            ->get();
 
-        $rekapFakultas = collect();
-        $totalSuaraPerFakultas = [];
+        $rekapFakultas = $votesFakultasRaw->groupBy('nama_fakultas');
 
-        foreach ($votesByFakultas as $namaFakultas => $fakultasVotes) {
-            $totalSuaraPerFakultas[$namaFakultas] = $fakultasVotes->count();
+        $totalSuaraPerFakultas = $rekapFakultas->map(function ($items) {
+            return $items->sum('total_suara_paslon');
+        })->toArray();
 
-            $perPaslon = $fakultasVotes->groupBy('no_urut')->map(function ($items, $noUrut) {
-                return (object) [
-                    'no_urut'            => $noUrut,
-                    'total_suara_paslon' => $items->count(),
-                ];
-            })->values();
-
-            $rekapFakultas->put($namaFakultas, $perPaslon);
-        }
-
-        // 4. Statistik Partisipasi Mahasiswa
-        // 1. Hitung hak suara (DPT) S1 & D3 per fakultas langsung di MySQL
+        // 4. Statistik Partisipasi & Hak Suara (DPT) S1 & D3 Per Fakultas (Hemat Memori & Urut fakultas_id)
         $totalHakSuaraPerFakultas = DB::table('riwayat_pendidikans as rp')
             ->join('program_studis as ps', 'rp.id_prodi', '=', 'ps.id_prodi')
             ->leftJoin('fakultas as f', 'ps.fakultas_id', '=', 'f.id')
             ->whereNull('rp.id_jenis_keluar')
             ->whereIn('ps.nama_jenjang_pendidikan', ['S1', 'D3'])
             ->select(
+                'ps.fakultas_id',
                 DB::raw("COALESCE(f.nama_fakultas, 'Fakultas Lainnya') as nama_fakultas"),
                 DB::raw('COUNT(*) as total')
             )
-            ->groupBy('nama_fakultas')
+            ->groupBy('ps.fakultas_id', 'nama_fakultas')
+            ->orderBy('ps.fakultas_id', 'asc')
             ->pluck('total', 'nama_fakultas');
 
-        // 2. Total DPT cukup menjumlahkan hasil dari ±10 fakultas di atas
         $totalMahasiswa        = $totalHakSuaraPerFakultas->sum();
         $belumMemilih          = max(0, $totalMahasiswa - $totalVotes);
         $persentasePartisipasi = $totalMahasiswa > 0 ? round(($totalVotes / $totalMahasiswa) * 100, 2) : 0;
@@ -436,7 +437,7 @@ class PresmaController extends Controller
             'kandidat'                 => $kandidat,
             'rekapFakultas'            => $rekapFakultas,
             'totalSuaraPerFakultas'    => $totalSuaraPerFakultas,
-            'totalHakSuaraPerFakultas' => $totalHakSuaraPerFakultas, // <-- Tambahkan ini
+            'totalHakSuaraPerFakultas' => $totalHakSuaraPerFakultas,
             'totalVotes'               => $totalVotes,
             'totalMahasiswa'           => $totalMahasiswa,
             'belumMemilih'             => $belumMemilih,
@@ -449,20 +450,22 @@ class PresmaController extends Controller
     {
         $semester_aktif = SemesterAktif::first()->id_semester;
 
-        $votes = PresmaVote::with(['riwayatPendidikan.prodi.fakultas'])
-            ->where('id_semester', $semester_aktif)
-            ->get();
+        // 1. Hitung total suara masuk & suara per paslon langsung di SQL
+        $totalVotes = PresmaVote::where('id_semester', $semester_aktif)->count();
 
-        $totalVotes = $votes->count();
+        $votesByNoUrut = PresmaVote::where('id_semester', $semester_aktif)
+            ->select('no_urut', DB::raw('COUNT(*) as total'))
+            ->groupBy('no_urut')
+            ->pluck('total', 'no_urut');
 
+        // 2. Data Kandidat
         $kandidatsRaw = PresmaKandidat::with('dataDukung')->get()->groupBy('no_urut');
-        $votesByNoUrut = $votes->groupBy('no_urut');
 
         $kandidat = collect();
         foreach ($kandidatsRaw as $noUrut => $paslon) {
             $capresma    = $paslon->firstWhere('posisi', 'capresma');
             $cawapresma  = $paslon->firstWhere('posisi', 'cawapresma');
-            $jumlahSuara = isset($votesByNoUrut[$noUrut]) ? $votesByNoUrut[$noUrut]->count() : 0;
+            $jumlahSuara = (int) ($votesByNoUrut[$noUrut] ?? 0);
             $persentase  = $totalVotes > 0 ? round(($jumlahSuara / $totalVotes) * 100, 2) : 0;
 
             $kandidat->push((object) [
@@ -475,34 +478,44 @@ class PresmaController extends Controller
         }
         $kandidat = $kandidat->sortBy('no_urut');
 
-        $votesByFakultas = $votes->groupBy(function ($vote) {
-            return optional(optional(optional($vote->riwayatPendidikan)->prodi)->fakultas)->nama_fakultas ?? 'Fakultas Lainnya';
-        });
-
-        $mahasiswaAktif = RiwayatPendidikan::with('prodi.fakultas')
-            ->whereNull('id_jenis_keluar')
-            ->whereHas('prodi', function ($query) {
-                $query->whereIn('nama_jenjang_pendidikan', ['S1', 'D3']);
-            })
+        // 3. Rekap suara per fakultas & paslon (urut berdasarkan fakultas_id)
+        $votesFakultasRaw = DB::table('presma_votes as pv')
+            ->join('riwayat_pendidikans as rp', 'pv.id_registrasi_mahasiswa', '=', 'rp.id_registrasi_mahasiswa')
+            ->join('program_studis as ps', 'rp.id_prodi', '=', 'ps.id_prodi')
+            ->leftJoin('fakultas as f', 'ps.fakultas_id', '=', 'f.id')
+            ->where('pv.id_semester', $semester_aktif)
+            ->select(
+                'ps.fakultas_id',
+                DB::raw("COALESCE(f.nama_fakultas, 'Fakultas Lainnya') as nama_fakultas"),
+                'pv.no_urut',
+                DB::raw('COUNT(*) as total_suara_paslon')
+            )
+            ->groupBy('ps.fakultas_id', 'nama_fakultas', 'pv.no_urut')
+            ->orderBy('ps.fakultas_id', 'asc')
+            ->orderBy('pv.no_urut', 'asc')
             ->get();
 
-        // 1. Hitung hak suara (DPT) S1 & D3 per fakultas langsung di MySQL
+        $votesByFakultas = $votesFakultasRaw->groupBy('nama_fakultas');
+
+        // 4. Hitung hak suara (DPT) S1 & D3 per fakultas langsung di SQL (urut berdasarkan fakultas_id)
         $totalHakSuaraPerFakultas = DB::table('riwayat_pendidikans as rp')
             ->join('program_studis as ps', 'rp.id_prodi', '=', 'ps.id_prodi')
             ->leftJoin('fakultas as f', 'ps.fakultas_id', '=', 'f.id')
             ->whereNull('rp.id_jenis_keluar')
             ->whereIn('ps.nama_jenjang_pendidikan', ['S1', 'D3'])
             ->select(
+                'ps.fakultas_id',
                 DB::raw("COALESCE(f.nama_fakultas, 'Fakultas Lainnya') as nama_fakultas"),
                 DB::raw('COUNT(*) as total')
             )
-            ->groupBy('nama_fakultas')
+            ->groupBy('ps.fakultas_id', 'nama_fakultas')
+            ->orderBy('ps.fakultas_id', 'asc')
             ->pluck('total', 'nama_fakultas');
 
-        // 2. Total DPT cukup menjumlahkan hasil dari ±10 fakultas di atas
         $totalMahasiswa        = $totalHakSuaraPerFakultas->sum();
         $belumMemilih          = max(0, $totalMahasiswa - $totalVotes);
         $persentasePartisipasi = $totalMahasiswa > 0 ? round(($totalVotes / $totalMahasiswa) * 100, 2) : 0;
+
         $fileName = 'Rekapitulasi_Suara_Presma_' . $semester_aktif . '_' . now()->format('Ymd_His') . '.csv';
 
         $headers = [
@@ -537,27 +550,30 @@ class PresmaController extends Controller
             fputcsv($file, ['RINGKASAN STATISTIK']);
             fputcsv($file, ['Jumlah Hak Suara (DPT)', $totalMahasiswa]);
             fputcsv($file, ['Total Suara Masuk', $totalVotes]);
-            fputcsv($file, ['Belum Menggunakan Hak Suara', $belumMemilih]);
+            fputcsv($file, ['Belum Menggunakan Hak', $belumMemilih]);
             fputcsv($file, ['Tingkat Partisipasi (%)', $persentasePartisipasi . '%']);
             fputcsv($file, []);
 
             // 2. Perolehan Suara Per Paslon
             fputcsv($file, ['PEROLEHAN SUARA PER PASLON']);
-            fputcsv($file, ['No. Urut', 'Capresma', 'NIM Capresma', 'Cawapresma', 'NIM Cawapresma', 'Jumlah Suara', 'Persentase (%)']);
+            fputcsv($file, ['No. Urut', 'Nama Calon Ketua BEM', 'NIM', 'Nama Calon Wakil Ketua BEM', 'NIM', 'Jumlah Suara', 'Persentase (%)']);
             foreach ($kandidat as $p) {
+                $nimCapresma   = optional($p->capresma)->nim;
+                $nimCawapresma = optional($p->cawapresma)->nim;
+
                 fputcsv($file, [
                     $p->no_urut,
                     optional($p->capresma)->nama_mahasiswa ?? '-',
-                    optional($p->capresma)->nim ?? '-',
+                    $nimCapresma ? '="' . $nimCapresma . '"' : '-',
                     optional($p->cawapresma)->nama_mahasiswa ?? '-',
-                    optional($p->cawapresma)->nim ?? '-',
+                    $nimCawapresma ? '="' . $nimCawapresma . '"' : '-',
                     $p->jumlah_suara,
                     $p->persentase . '%',
                 ]);
             }
             fputcsv($file, []);
 
-            // 3. Rekapitulasi Per Fakultas
+            // 3. Rekapitulasi Per Fakultas (diurutkan berdasarkan fakultas_id)
             fputcsv($file, ['REKAPITULASI PEROLEHAN SUARA PER FAKULTAS']);
             $headerFakultas = ['No', 'Nama Fakultas', 'Jumlah Hak Suara (DPT)'];
             foreach ($kandidat as $p) {
@@ -570,13 +586,13 @@ class PresmaController extends Controller
             $no = 1;
             foreach ($votesByFakultas as $namaFakultas => $fakultasVotes) {
                 $hakSuara = $totalHakSuaraPerFakultas[$namaFakultas] ?? 0;
-                $totalFakultas = $fakultasVotes->count();
+                $totalFakultas = $fakultasVotes->sum('total_suara_paslon');
                 $persenPartisipasiFak = $hakSuara > 0 ? round(($totalFakultas / $hakSuara) * 100, 1) : 0;
 
                 $row = [$no++, $namaFakultas, $hakSuara];
                 foreach ($kandidat as $p) {
-                    $jumlah = $fakultasVotes->where('no_urut', $p->no_urut)->count();
-                    $row[] = $jumlah;
+                    $votePaslon = $fakultasVotes->firstWhere('no_urut', $p->no_urut);
+                    $row[] = $votePaslon ? $votePaslon->total_suara_paslon : 0;
                 }
                 $row[] = $totalFakultas;
                 $row[] = $persenPartisipasiFak . '%';

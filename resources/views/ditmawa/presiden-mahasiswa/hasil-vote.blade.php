@@ -176,9 +176,6 @@ Hasil Perolehan Suara Pemilihan Presma
                     <h4 class="box-title fw-bold text-info mb-0">
                         <i class="fa fa-university me-2"></i> Rekapitulasi Perolehan Suara Per Fakultas
                     </h4>
-                    <a href="{{ route('ditmawa.presiden-mahasiswa.hasil.export') }}" class="btn btn-success btn-sm">
-                        <i class="fa fa-download me-1"></i> Download Rekapitulasi (CSV/Excel)
-                    </a>
                 </div>
                 <div class="box-body p-0">
                     <div class="table-responsive">
