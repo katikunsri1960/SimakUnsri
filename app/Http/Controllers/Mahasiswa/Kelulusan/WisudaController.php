@@ -811,12 +811,33 @@ class WisudaController extends Controller
 
     public function peserta_formulir(Wisuda $id)
     {
-        // dd($id);
-        if(!$id -> tgl_sk_yudisium){
+        // 1. Ambil data riwayat pendidikan terlebih dahulu untuk verifikasi kepemilikan
+        $riwayat = RiwayatPendidikan::with(['prodi.fakultas', 'biodata'])
+            ->where('id_registrasi_mahasiswa', $id->id_registrasi_mahasiswa)
+            ->first();
+
+        if (!$riwayat) {
+            abort(404, 'Data mahasiswa tidak ditemukan.');
+        }
+
+        // 2. OWNERSHIP CHECK (Wajib)
+        // Opsi A: Jika tabel users menyimpan id_registrasi_mahasiswa di kolom fk_id
+        if (auth()->user()->fk_id !== $id->id_registrasi_mahasiswa) {
+            abort(403, 'Anda tidak memiliki akses ke dokumen ini.');
+        }
+
+        // Opsi B: Gunakan ini sebagai pengganti Opsi A jika tabel users mencocokkan berdasarkan NIM (username)
+        // if (auth()->user()->username !== $riwayat->nim) {
+        //     abort(403, 'Anda tidak memiliki akses ke dokumen ini.');
+        // }
+
+        // 3. Cek kelengkapan SK Yudisium (setelah ownership check lolos!)
+        // Penting: pengecekan SK diletakkan SETELAH ownership check agar penyerang
+        // tidak bisa menebak apakah ID orang lain sudah punya SK atau belum.
+        if (!$id->tgl_sk_yudisium) {
             return redirect()->back()->with('error', 'SK Yudisium belum diisi Fakultas!');
         }
-        
-        $riwayat = RiwayatPendidikan::with(['prodi.fakultas', 'biodata'])->where('id_registrasi_mahasiswa', $id->id_registrasi_mahasiswa)->first();
+
         $biodata = BiodataMahasiswa::where('id_mahasiswa', $riwayat->id_mahasiswa)->first();
         $aktivitas = AktivitasMahasiswa::with('bimbing_mahasiswa.dosen')->where('id_aktivitas', $id->id_aktivitas)->first();
         $pt = AllPt::where('id_perguruan_tinggi', $id->id_perguruan_tinggi)->select('nama_perguruan_tinggi')->first();
@@ -824,8 +845,7 @@ class WisudaController extends Controller
         $checklist = WisudaChecklist::orderBy('urutan')->select('checklist')->get();
 
         Carbon::setLocale('id');
-        $now = Carbon::now()->format('d-m-Y');
-        $now = Carbon::createFromFormat('d-m-Y', $now)->translatedFormat('d F Y');
+        $now = Carbon::now()->translatedFormat('d F Y');
 
         $pdf = PDF::loadview('bak.wisuda.peserta.formulir', [
             'riwayat' => $riwayat,
@@ -836,12 +856,9 @@ class WisudaController extends Controller
             'syaratAdm' => $syaratAdm,
             'checklist' => $checklist,
             'now' => $now,
-         ])
-         ->setPaper('legal', 'portrait');
+        ])->setPaper('legal', 'portrait');
 
-        //  dd($riwayat, $biodata, $pt, $id, $syaratAdm, $checklist, $now);
-
-         return $pdf->stream('Formulir_pendaftara_wisuda-'.$riwayat->nim.'.pdf');
+        return $pdf->stream('Formulir_pendaftaran_wisuda-' . $riwayat->nim . '.pdf');
     }
 
     public function transkrip_mahasiswa()
