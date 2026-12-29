@@ -101,37 +101,58 @@ class MonevController extends Controller
 
     public function karya_ilmiah_get_data(Request $request)
     {
-        $id_prodi = $request->id_prodi;
+        // 1. Validasi input id_prodi (mencegah payload aneh masuk ke query)
+        // Jika id_prodi berupa UUID, ganti 'string' dengan 'uuid'.
+        // Jika berupa angka, ganti dengan 'integer'.
+        $validated = $request->validate([
+            'id_prodi' => ['required', 'string'], 
+        ]);
+
+        $id_prodi = $validated['id_prodi'];
         $semester = SemesterAktif::first()->id_semester;
-        $db = new BimbingMahasiswa();
-        $id_jenis_aktivitas = [3,4,22];
-        $rawJenis_aktivitas = '3,4,22';
-        $kategori_pembimbing_utama = '110401,110402,110403,110404';
-        $kategori_pembimbing_pendamping = '110405,110406,110407,110408';
+        
+        $id_jenis_aktivitas = [3, 4, 22];
+        $kategori_pembimbing_utama = ['110401', '110402', '110403', '110404'];
+        $kategori_pembimbing_pendamping = ['110405', '110406', '110407', '110408'];
 
-        $dosen = $db->join('aktivitas_mahasiswas as am', 'bimbing_mahasiswas.id_aktivitas', 'am.id_aktivitas')
-                        ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
-                        ->where('am.id_semester', $semester)
-                        ->where('am.id_prodi', $id_prodi)
-                        ->select('bimbing_mahasiswas.id_dosen')
-                        ->distinct('bimbing_mahasiswas.id_dosen')
-                        ->pluck('bimbing_mahasiswas.id_dosen');
+        $dosen = BimbingMahasiswa::join('aktivitas_mahasiswas as am', 'bimbing_mahasiswas.id_aktivitas', '=', 'am.id_aktivitas')
+            ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
+            ->where('am.id_semester', $semester)
+            ->where('am.id_prodi', $id_prodi)
+            ->distinct()
+            ->pluck('bimbing_mahasiswas.id_dosen');
 
-        $rawPembimbingUtama = '(SELECT COUNT(*) from bimbing_mahasiswas as bm
-                                JOIN aktivitas_mahasiswas as am on bm.id_aktivitas = am.id_aktivitas
-                                WHERE id_dosen = biodata_dosens.id_dosen AND am.id_semester = '.$semester.' AND am.id_prodi = "'.$id_prodi.'"
-                                AND am.id_jenis_aktivitas IN ('.$rawJenis_aktivitas.')
-                                AND bm.id_kategori_kegiatan IN ('.$kategori_pembimbing_utama.')) as pembimbing_utama';
+        if ($dosen->isEmpty()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Data tidak ditemukan',
+                'data' => []
+            ]);
+        }
 
-        $rawPembimbingPendamping = '(SELECT COUNT(*) from bimbing_mahasiswas as bm
-                                JOIN aktivitas_mahasiswas as am on bm.id_aktivitas = am.id_aktivitas
-                                WHERE id_dosen = biodata_dosens.id_dosen AND am.id_semester = '.$semester.' AND am.id_prodi = "'.$id_prodi.'"
-                                AND am.id_jenis_aktivitas IN ('.$rawJenis_aktivitas.')
-                                AND bm.id_kategori_kegiatan IN ('.$kategori_pembimbing_pendamping.')) as pembimbing_pendamping';
-
+        // 2. Gunakan addSelect() dengan Closure (Eloquent Subquery Builder)
+        // Otomatis menggunakan Prepared Statements / Parameter Binding 100% aman
         $data = BiodataDosen::whereIn('id_dosen', $dosen)
-                            ->select('nidn', 'nama_dosen', 'id_dosen',
-                                    DB::raw($rawPembimbingUtama), DB::raw($rawPembimbingPendamping))->get();
+            ->select('nidn', 'nama_dosen', 'id_dosen')
+            ->addSelect([
+                'pembimbing_utama' => BimbingMahasiswa::from('bimbing_mahasiswas as bm')
+                    ->join('aktivitas_mahasiswas as am', 'bm.id_aktivitas', '=', 'am.id_aktivitas')
+                    ->whereColumn('bm.id_dosen', 'biodata_dosens.id_dosen')
+                    ->where('am.id_semester', $semester)
+                    ->where('am.id_prodi', $id_prodi)
+                    ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
+                    ->whereIn('bm.id_kategori_kegiatan', $kategori_pembimbing_utama)
+                    ->selectRaw('COUNT(*)'),
+                'pembimbing_pendamping' => BimbingMahasiswa::from('bimbing_mahasiswas as bm')
+                    ->join('aktivitas_mahasiswas as am', 'bm.id_aktivitas', '=', 'am.id_aktivitas')
+                    ->whereColumn('bm.id_dosen', 'biodata_dosens.id_dosen')
+                    ->where('am.id_semester', $semester)
+                    ->where('am.id_prodi', $id_prodi)
+                    ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
+                    ->whereIn('bm.id_kategori_kegiatan', $kategori_pembimbing_pendamping)
+                    ->selectRaw('COUNT(*)')
+            ])
+            ->get();
 
         return response()->json([
             'status' => $data->isEmpty() ? 0 : 1,
@@ -242,37 +263,53 @@ class MonevController extends Controller
 
     public function penguji_sidang_data(Request $request)
     {
-        $id_prodi = $request->id_prodi;
+        // 1. Validasi input id_prodi
+        $validated = $request->validate([
+            'id_prodi' => ['required', 'string'],
+        ]);
+
+        $id_prodi = $validated['id_prodi'];
         $semester = SemesterAktif::first()->id_semester;
-        $db = new UjiMahasiswa();
-        $id_jenis_aktivitas = [1,3,4,22];
-        $rawJenis_aktivitas = '1,3,4,22';
-        $kategori_ketua_peguji = '110501';
-        $kategori_anggota_penguji = '110502';
+        
+        $id_jenis_aktivitas = [1, 3, 4, 22];
+        $kategori_ketua_penguji = ['110501'];
+        $kategori_anggota_penguji = ['110502'];
 
-        $dosen = $db->join('aktivitas_mahasiswas as am', 'uji_mahasiswas.id_aktivitas', 'am.id_aktivitas')
-                        ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
-                        ->where('am.id_semester', $semester)
-                        ->where('am.id_prodi', $id_prodi)
-                        ->select('uji_mahasiswas.id_dosen')
-                        ->distinct('uji_mahasiswas.id_dosen')
-                        ->pluck('uji_mahasiswas.id_dosen');
+        $dosen = UjiMahasiswa::join('aktivitas_mahasiswas as am', 'uji_mahasiswas.id_aktivitas', '=', 'am.id_aktivitas')
+            ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
+            ->where('am.id_semester', $semester)
+            ->where('am.id_prodi', $id_prodi)
+            ->distinct()
+            ->pluck('uji_mahasiswas.id_dosen');
 
-        $rawPembimbingUtama = '(SELECT COUNT(*) from uji_mahasiswas as bm
-                                JOIN aktivitas_mahasiswas as am on bm.id_aktivitas = am.id_aktivitas
-                                WHERE id_dosen = biodata_dosens.id_dosen AND am.id_semester = '.$semester.'
-                                AND am.id_jenis_aktivitas IN ('.$rawJenis_aktivitas.')
-                                AND bm.id_kategori_kegiatan IN ('.$kategori_ketua_peguji.')) as ketua_penguji';
+        if ($dosen->isEmpty()) {
+            return response()->json([
+                'status' => 0,
+                'message' => 'Data tidak ditemukan',
+                'data' => []
+            ]);
+        }
 
-        $rawPembimbingPendamping = '(SELECT COUNT(*) from uji_mahasiswas as bm
-                                JOIN aktivitas_mahasiswas as am on bm.id_aktivitas = am.id_aktivitas
-                                WHERE id_dosen = biodata_dosens.id_dosen AND am.id_semester = '.$semester.'
-                                AND am.id_jenis_aktivitas IN ('.$rawJenis_aktivitas.')
-                                AND bm.id_kategori_kegiatan IN ('.$kategori_anggota_penguji.')) as anggota_penguji';
-
+        // 2. Gunakan addSelect() dengan Closure (100% aman dari SQL Injection)
         $data = BiodataDosen::whereIn('id_dosen', $dosen)
-                            ->select('nidn', 'nama_dosen', 'id_dosen',
-                                    DB::raw($rawPembimbingUtama), DB::raw($rawPembimbingPendamping))->get();
+            ->select('nidn', 'nama_dosen', 'id_dosen')
+            ->addSelect([
+                'ketua_penguji' => UjiMahasiswa::from('uji_mahasiswas as bm')
+                    ->join('aktivitas_mahasiswas as am', 'bm.id_aktivitas', '=', 'am.id_aktivitas')
+                    ->whereColumn('bm.id_dosen', 'biodata_dosens.id_dosen')
+                    ->where('am.id_semester', $semester)
+                    ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
+                    ->whereIn('bm.id_kategori_kegiatan', $kategori_ketua_penguji)
+                    ->selectRaw('COUNT(*)'),
+                'anggota_penguji' => UjiMahasiswa::from('uji_mahasiswas as bm')
+                    ->join('aktivitas_mahasiswas as am', 'bm.id_aktivitas', '=', 'am.id_aktivitas')
+                    ->whereColumn('bm.id_dosen', 'biodata_dosens.id_dosen')
+                    ->where('am.id_semester', $semester)
+                    ->whereIn('am.id_jenis_aktivitas', $id_jenis_aktivitas)
+                    ->whereIn('bm.id_kategori_kegiatan', $kategori_anggota_penguji)
+                    ->selectRaw('COUNT(*)')
+            ])
+            ->get();
 
         return response()->json([
             'status' => $data->isEmpty() ? 0 : 1,
