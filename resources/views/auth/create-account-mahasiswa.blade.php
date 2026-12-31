@@ -34,10 +34,13 @@ Akun Mahasiswa
                                     @enderror
                                 </div>
                                 <div class="" id="isiDiv" hidden>
-                                    <div class="form-group mt-3">
+                                    {{--<div class="form-group mt-3">
                                         <label for="form-label">Nama</label>
                                         <input type="text" class="form-control" name="nama" value="{{old('nama')}}"
                                             id="nama" disabled>
+                                    </div>--}}
+                                    <div class="row mx-2">
+                                        <p class="text-success">NIM ditemukan!</p>
                                     </div>
                                     <div class="form-group mt-3">
                                         <label for="password" class="form-label">Buat Kata Sandi Baru</label>
@@ -57,7 +60,7 @@ Akun Mahasiswa
                                             name="password_confirmation" required autocomplete="new-password">
                                     </div>
                                     <div class="row mx-2">
-                                        <p class="text-danger">Pastikan data NIM dan Nama sudah sesuai dengan data anda sebelum melakukan submit!!</p>
+                                        <p class="text-danger">Pastikan NIM yang Anda masukkan sudah benar sebelum membuat kata sandi!</p>
                                     </div>
                                     <div class="row mx-2 mt-3">
                                         <button class="btn btn-primary" type="submit">

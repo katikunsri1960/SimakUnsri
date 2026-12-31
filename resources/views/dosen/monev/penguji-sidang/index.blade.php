@@ -113,8 +113,9 @@ Monev Penguji Sidang
                                         </a>
                                     </td>
                                     <td class="text-center align-middle">
-                                         <a href="${baseUrlPendamping}${d.id_dosen}">
-                                        ${d.anggota_penguji}
+                                        <a href="${baseUrlPendamping}${d.id_dosen}">
+                                            ${d.anggota_penguji}
+                                        </a>
                                     </td>
                                 </tr>
                             `;

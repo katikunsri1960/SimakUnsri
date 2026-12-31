@@ -16,22 +16,41 @@ class CreateAccountController extends Controller
         return view('auth.create-account-mahasiswa');
     }
 
+    // public function checkNim(string $nim)
+    // {
+    //     $user = RiwayatPendidikan::select('nama_mahasiswa')->where('nim', $nim)->orderBy('id_jenis_daftar', 'desc')->first();
+
+    //     if ($user) {
+    //         return response()->json([
+    //             'status' => 'success',
+    //             'data' => $user
+    //         ]);
+    //     } else {
+    //         return response()->json([
+    //             'status' => 'error',
+    //             'message' => 'NIM tidak ditemukan'
+    //         ]);
+    //     }
+
+    // }
+
     public function checkNim(string $nim)
     {
-        $user = RiwayatPendidikan::select('nama_mahasiswa')->where('nim', $nim)->orderBy('id_jenis_daftar', 'desc')->first();
-
-        if ($user) {
-            return response()->json([
-                'status' => 'success',
-                'data' => $user
-            ]);
-        } else {
+        // 1. Validasi format NIM (opsional: sesuaikan panjang & karakter NIM di kampus Anda)
+        if (!preg_match('/^[0-9]{10,16}$/', $nim)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'NIM tidak ditemukan'
-            ]);
+                'message' => 'Format NIM tidak valid'
+            ], 422);
         }
 
+        // 2. Gunakan exists() agar tidak mengambil data PII (nama) dari database
+        $exists = RiwayatPendidikan::where('nim', $nim)->exists();
+
+        return response()->json([
+            'status' => 'success',
+            'exists' => $exists
+        ]);
     }
 
     public function storeAkun(Request $request)
